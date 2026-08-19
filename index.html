@@ -3,159 +3,59 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ШІ Калькулятор Калорій</title>
+    <title>ШІ Трекер Харчування & Журнал</title>
     <style>
         :root {
-            --primary-color: #2563eb;
+            --primary: #2563eb;
             --primary-hover: #1d4ed8;
-            --bg-color: #f8fafc;
+            --bg: #f8fafc;
             --card-bg: #ffffff;
-            --text-color: #1e293b;
-            --border-color: #e2e8f0;
+            --text: #0f172a;
+            --text-muted: #64748b;
+            --border: #e2e8f0;
+            --success: #22c55e;
         }
 
-        * {
-            box-sizing: border-box;
-            margin: 0;
-            padding: 0;
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-        }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+        body { background-color: var(--bg); color: var(--text); padding: 12px; display: flex; justify-content: center; }
+        .container { width: 100%; max-width: 500px; display: flex; flex-direction: column; gap: 14px; }
+        
+        .card { background-color: var(--card-bg); border-radius: 12px; padding: 16px; border: 1px solid var(--border); box-shadow: 0 2px 4px rgba(0,0,0,0.05); }
+        h1 { font-size: 1.3rem; text-align: center; margin-bottom: 8px; }
+        h2 { font-size: 1.05rem; margin-bottom: 12px; color: var(--text); display: flex; justify-content: space-between; align-items: center; }
 
-        body {
-            background-color: var(--bg-color);
-            color: var(--text-color);
-            padding: 16px;
-            display: flex;
-            justify-content: center;
-        }
+        label { display: block; font-size: 0.8rem; font-weight: 600; color: var(--text-muted); margin-bottom: 4px; }
+        input, textarea { width: 100%; padding: 10px; border: 1px solid var(--border); border-radius: 8px; font-size: 0.95rem; margin-bottom: 10px; outline: none; }
+        input:focus, textarea:focus { border-color: var(--primary); }
 
-        .container {
-            width: 100%;
-            max-width: 500px;
-            display: flex;
-            flex-direction: column;
-            gap: 16px;
-        }
+        .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+        .grid-4 div { text-align: center; }
+        .grid-4 input { text-align: center; padding: 6px; margin-bottom: 0; }
 
-        .card {
-            background-color: var(--card-bg);
-            border-radius: 12px;
-            padding: 20px;
-            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
-            border: 1px solid var(--border-color);
-        }
+        .btn { width: 100%; background-color: var(--primary); color: white; border: none; padding: 12px; font-size: 0.95rem; font-weight: 600; border-radius: 8px; cursor: pointer; transition: 0.2s; display: flex; justify-content: center; align-items: center; gap: 8px; }
+        .btn:hover { background-color: var(--primary-hover); }
+        .btn-secondary { background-color: #475569; margin-bottom: 10px; }
+        .btn-danger { background-color: #ef4444; padding: 4px 8px; font-size: 0.75rem; width: auto; }
+        .btn:disabled { background-color: #94a3b8; }
 
-        h1 {
-            font-size: 1.4rem;
-            margin-bottom: 12px;
-            text-align: center;
-            color: #0f172a;
-        }
+        /* Прогрес бар */
+        .progress-container { margin-bottom: 10px; }
+        .progress-title { display: flex; justify-content: space-between; font-size: 0.85rem; font-weight: 600; margin-bottom: 4px; }
+        .progress-bar-bg { background-color: #e2e8f0; height: 10px; border-radius: 5px; overflow: hidden; }
+        .progress-bar-fill { background-color: var(--primary); height: 100%; width: 0%; transition: width 0.3s ease; }
+        .progress-bar-fill.success { background-color: var(--success); }
 
-        h2 {
-            font-size: 1.1rem;
-            margin-bottom: 10px;
-            color: #334155;
-        }
+        /* Прев'ю фото */
+        #imagePreviewContainer { text-align: center; margin-bottom: 10px; display: none; }
+        #imagePreview { max-width: 100%; max-height: 200px; border-radius: 8px; border: 1px solid var(--border); }
 
-        label {
-            display: block;
-            font-size: 0.875rem;
-            font-weight: 600;
-            margin-bottom: 6px;
-            color: #475569;
-        }
+        /* Журнал */
+        .log-item { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--border); }
+        .log-item:last-child { border-bottom: none; }
+        .log-details { font-size: 0.85rem; color: var(--text-muted); margin-top: 2px; }
 
-        input[type="password"],
-        input[type="text"],
-        textarea {
-            width: 100%;
-            padding: 10px 12px;
-            border: 1px solid var(--border-color);
-            border-radius: 8px;
-            font-size: 0.95rem;
-            margin-bottom: 12px;
-            outline: none;
-            transition: border-color 0.2s;
-        }
-
-        input:focus, textarea:focus {
-            border-color: var(--primary-color);
-        }
-
-        .btn {
-            width: 100%;
-            background-color: var(--primary-color);
-            color: white;
-            border: none;
-            padding: 12px;
-            font-size: 1rem;
-            font-weight: 600;
-            border-radius: 8px;
-            cursor: pointer;
-            transition: background-color 0.2s;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            gap: 8px;
-        }
-
-        .btn:hover {
-            background-color: var(--primary-hover);
-        }
-
-        .btn-secondary {
-            background-color: #64748b;
-            margin-bottom: 12px;
-        }
-
-        .btn-secondary:hover {
-            background-color: #475569;
-        }
-
-        .btn:disabled {
-            background-color: #94a3b8;
-            cursor: not-allowed;
-        }
-
-        #imagePreviewContainer {
-            margin-top: 10px;
-            margin-bottom: 12px;
-            text-align: center;
-            display: none;
-        }
-
-        #imagePreview {
-            max-width: 100%;
-            max-height: 250px;
-            border-radius: 8px;
-            border: 1px solid var(--border-color);
-        }
-
-        .result-box {
-            white-space: pre-line;
-            line-height: 1.5;
-            font-size: 0.95rem;
-            background-color: #f1f5f9;
-            padding: 12px;
-            border-radius: 8px;
-            border-left: 4px solid var(--primary-color);
-        }
-
-        .spinner {
-            border: 3px solid #f3f3f3;
-            border-top: 3px solid white;
-            border-radius: 50%;
-            width: 18px;
-            height: 18px;
-            animation: spin 1s linear infinite;
-            display: none;
-        }
-
-        @keyframes spin {
-            0% { transform: rotate(0deg); }
-            100% { transform: rotate(360deg); }
-        }
+        .spinner { border: 2px solid #f3f3f3; border-top: 2px solid white; border-radius: 50%; width: 16px; height: 16px; animation: spin 0.8s linear infinite; display: none; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
     </style>
 </head>
 <body>
@@ -163,171 +63,289 @@
 <div class="container">
     <h1>🥗 ШІ Трекер Харчування</h1>
 
-    <!-- Налаштування API ключа -->
+    <!-- 1. Налаштування API та Цілей -->
     <div class="card">
-        <h2>⚙️ Мої дані</h2>
+        <h2>⚙️ Мої Дані та Цілі</h2>
         <label for="apiKey">Gemini API Key:</label>
-        <input type="password" id="apiKey" placeholder="Вставте свій ключ AIzaSy..." onchange="saveApiKey()">
+        <input type="password" id="apiKey" placeholder="AIzaSy..." onchange="saveSettings()">
+
+        <label>Денні цілі (Ккал / Б / Ж / В):</label>
+        <div class="grid-4">
+            <div><label>Ккал</label><input type="number" id="goalCalories" value="2000" onchange="saveSettings()"></div>
+            <div><label>Б (г)</label><input type="number" id="goalProtein" value="150" onchange="saveSettings()"></div>
+            <div><label>Ж (г)</label><input type="number" id="goalFat" value="70" onchange="saveSettings()"></div>
+            <div><label>В (г)</label><input type="number" id="goalCarbs" value="200" onchange="saveSettings()"></div>
+        </div>
     </div>
 
-    <!-- Форма аналізу їжі -->
+    <!-- 2. Прогрес за день -->
+    <div class="card">
+        <h2>📊 Прогрес за сьогодні</h2>
+        
+        <div class="progress-container">
+            <div class="progress-title"><span>🔥 Калорії</span><span id="calText">0 / 2000 ккал</span></div>
+            <div class="progress-bar-bg"><div id="calBar" class="progress-bar-fill"></div></div>
+        </div>
+
+        <div class="grid-4" style="margin-top: 10px;">
+            <div><strong id="pText">0/150г</strong><br><small>Білки</small></div>
+            <div><strong id="fText">0/70г</strong><br><small>Жири</small></div>
+            <div><strong id="cText">0/200г</strong><br><small>Вуглеводи</small></div>
+            <div><button onclick="clearTodayLog()" class="btn btn-danger" style="margin: auto;">Скинути</button></div>
+        </div>
+    </div>
+
+    <!-- 3. Додавання їжі -->
     <div class="card">
         <h2>📸 Додати страву</h2>
         
-        <!-- Прихований input для вибору файлу (без capture, дозволяє і галерею, і камеру) -->
+        <!-- Кнопка вибору файлу (Галерея або Камера) -->
         <input type="file" id="imageInput" accept="image/*" style="display: none;" onchange="handleImageUpload(event)">
-        
         <button type="button" class="btn btn-secondary" onclick="document.getElementById('imageInput').click()">
-            📷 Обрати фото з галереї або зняти
+            🖼️ Обрати з галереї / Зняти фото
         </button>
 
         <div id="imagePreviewContainer">
-            <img id="imagePreview" src="" alt="Прев'ю страви">
+            <img id="imagePreview" src="" alt="Прев'ю">
         </div>
 
-        <label for="foodDescription">Коментар або опис (опціонально):</label>
-        <textarea id="foodDescription" rows="2" placeholder="Наприклад: Борщ український, близько 300г, зі сметаною"></textarea>
+        <label for="foodDescription">Опис або уточнення (опціонально):</label>
+        <textarea id="foodDescription" rows="2" placeholder="Наприклад: Варений рис 200г і куряче філе"></textarea>
 
         <button type="button" id="analyzeBtn" class="btn" onclick="analyzeFood()">
             <div id="btnSpinner" class="spinner"></div>
-            <span id="btnText">✨ Аналізувати ШІ</span>
+            <span id="btnText">✨ Проаналізувати та Додати</span>
         </button>
     </div>
 
-    <!-- Результат -->
-    <div class="card" id="resultCard" style="display: none;">
-        <h2>📊 Результат аналізу</h2>
-        <div id="resultContent" class="result-box"></div>
+    <!-- 4. Журнал їжі -->
+    <div class="card">
+        <h2>📖 Журнал харчування</h2>
+        <div id="foodLogList">
+            <p style="text-align: center; color: var(--text-muted); font-size: 0.9rem;">Записів поки немає</p>
+        </div>
     </div>
 </div>
 
 <script>
     let currentBase64Image = null;
+    let foodLog = [];
 
-    // Завантаження збереженого API ключа при відкритті
     window.onload = function() {
-        const savedKey = localStorage.getItem('gemini_api_key');
-        if (savedKey) {
-            document.getElementById('apiKey').value = savedKey;
-        }
+        loadSettings();
+        loadFoodLog();
+        updateUI();
     };
 
-    function saveApiKey() {
-        const key = document.getElementById('apiKey').value.trim();
-        localStorage.setItem('gemini_api_key', key);
+    function saveSettings() {
+        localStorage.setItem('gemini_api_key', document.getElementById('apiKey').value.trim());
+        localStorage.setItem('goal_cal', document.getElementById('goalCalories').value);
+        localStorage.setItem('goal_p', document.getElementById('goalProtein').value);
+        localStorage.setItem('goal_f', document.getElementById('goalFat').value);
+        localStorage.setItem('goal_c', document.getElementById('goalCarbs').value);
+        updateUI();
     }
 
-    // Обробка та автоматичне стиснення зображення
+    function loadSettings() {
+        if (localStorage.getItem('gemini_api_key')) document.getElementById('apiKey').value = localStorage.getItem('gemini_api_key');
+        if (localStorage.getItem('goal_cal')) document.getElementById('goalCalories').value = localStorage.getItem('goal_cal');
+        if (localStorage.getItem('goal_p')) document.getElementById('goalProtein').value = localStorage.getItem('goal_p');
+        if (localStorage.getItem('goal_f')) document.getElementById('goalFat').value = localStorage.getItem('goal_f');
+        if (localStorage.getItem('goal_c')) document.getElementById('goalCarbs').value = localStorage.getItem('goal_c');
+    }
+
+    // Надійна обробка фото з галереї та камери
     function handleImageUpload(event) {
         const file = event.target.files[0];
         if (!file) return;
 
-        const reader = new FileReader();
-        reader.onload = function(e) {
-            const img = new Image();
-            img.onload = function() {
-                // Масштабування через Canvas для економії пам'яті
-                const canvas = document.createElement('canvas');
-                const MAX_SIZE = 1024; // Максимальна ширина/висота в пікселях
-                let width = img.width;
-                let height = img.height;
+        const img = new Image();
+        const objectUrl = URL.createObjectURL(file);
 
-                if (width > height) {
-                    if (width > MAX_SIZE) {
-                        height *= MAX_SIZE / width;
-                        width = MAX_SIZE;
-                    }
-                } else {
-                    if (height > MAX_SIZE) {
-                        width *= MAX_SIZE / height;
-                        height = MAX_SIZE;
-                    }
-                }
+        img.onload = function() {
+            const canvas = document.createElement('canvas');
+            const MAX_SIZE = 800; // Оптимальний розмір для швидкої передачі в ШІ
+            let width = img.width;
+            let height = img.height;
 
-                canvas.width = width;
-                canvas.height = height;
-                const ctx = canvas.getContext('2d');
-                ctx.drawImage(img, 0, 0, width, height);
+            if (width > height) {
+                if (width > MAX_SIZE) { height *= MAX_SIZE / width; width = MAX_SIZE; }
+            } else {
+                if (height > MAX_SIZE) { width *= MAX_SIZE / height; height = MAX_SIZE; }
+            }
 
-                // Отримуємо стиснений JPEG (якість 70%)
-                const resizedDataUrl = canvas.toDataURL('image/jpeg', 0.7);
-                
-                // Відображаємо прев'ю
-                document.getElementById('imagePreview').src = resizedDataUrl;
-                document.getElementById('imagePreviewContainer').style.display = 'block';
+            canvas.width = width;
+            canvas.height = height;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, width, height);
 
-                // Витягуємо чистий Base64
-                currentBase64Image = resizedDataUrl.split(',')[1];
-            };
-            img.src = e.target.result;
+            const resizedDataUrl = canvas.toDataURL('image/jpeg', 0.8);
+            document.getElementById('imagePreview').src = resizedDataUrl;
+            document.getElementById('imagePreviewContainer').style.display = 'block';
+
+            currentBase64Image = resizedDataUrl.split(',')[1];
+            URL.revokeObjectURL(objectUrl);
         };
-        reader.readAsDataURL(file);
+
+        img.onerror = function() {
+            alert("Помилка при зчитуванні зображення. Спробуйте інше фото.");
+        };
+
+        img.src = objectUrl;
     }
 
-    // Запит до Gemini API
     async function analyzeFood() {
         const apiKey = document.getElementById('apiKey').value.trim();
         const description = document.getElementById('foodDescription').value.trim();
 
         if (!apiKey) {
-            alert('Будь ласка, вкажіть ваш Gemini API Key у блоці "Мої дані".');
+            alert('Будь ласка, вкажіть ваш Gemini API Key у налаштуваннях.');
             return;
         }
 
         if (!currentBase64Image && !description) {
-            alert('Завантажте фото або напишіть опис страви.');
+            alert('Додайте фото або напишіть опис страви.');
             return;
         }
 
-        // Керування індикатором завантаження
         setLoading(true);
 
-        const promptText = `Проаналізуй цю страву/продукт. 
-${description ? "Додатковий опис від користувача: " + description : ""}
+        // Жорстка вимога до Gemini повернути структурований JSON
+        const promptText = `Проаналізуй страву на фото/описі: "${description}".
+Обов'язково поверни відповідь СТРОГО у форматі JSON без додаткового тексту чи маркдаун-тегів (\`\`\`json):
+{
+  "title": "Коротка назва страви",
+  "calories": 350,
+  "protein": 25,
+  "fat": 10,
+  "carbs": 40,
+  "advice": "Короткий коментар або порада"
+}`;
 
-Надай відповідь у такому структурованому вигляді:
-1. 🍽 Назва страви / інгредієнти
-2. ⚖️ Орієнтовна вага (г)
-3. 🔥 Калорійність (ккал)
-4. 🥩 Білки / Жири / Вуглеводи (г)
-5. 💡 Коротка оцінка користі або порада.`;
-
-        // Формуємо вміст запиту
         const parts = [{ text: promptText }];
         if (currentBase64Image) {
             parts.push({
-                inlineData: {
-                    mimeType: "image/jpeg",
-                    data: currentBase64Image
-                }
+                inlineData: { mimeType: "image/jpeg", data: currentBase64Image }
             });
         }
-
-        const payload = {
-            contents: [{ parts: parts }]
-        };
 
         try {
             const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${apiKey}`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(payload)
+                body: JSON.stringify({ contents: [{ parts: parts }] })
             });
 
             const data = await response.json();
+            if (data.error) throw new Error(data.error.message);
 
-            if (data.error) {
-                throw new Error(data.error.message || 'Помилка API');
-            }
+            let rawText = data.candidates[0].content.parts[0].text.trim();
+            // Очищення відповіді від можливих markdown-символів ```json ... ```
+            rawText = rawText.replace(/^```json\s*/, '').replace(/^```\s*/, '').replace(/\s*```$/, '');
 
-            const textResponse = data.candidates[0].content.parts[0].text;
-            showResult(textResponse);
+            const parsedFood = JSON.parse(rawText);
+
+            // Додаємо в журнал
+            addFoodToLog({
+                id: Date.now(),
+                title: parsedFood.title || "Страва",
+                calories: Number(parsedFood.calories) || 0,
+                protein: Number(parsedFood.protein) || 0,
+                fat: Number(parsedFood.fat) || 0,
+                carbs: Number(parsedFood.carbs) || 0,
+                advice: parsedFood.advice || "",
+                time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+            });
+
+            // Очищення форми
+            document.getElementById('foodDescription').value = '';
+            document.getElementById('imagePreviewContainer').style.display = 'none';
+            currentBase64Image = null;
 
         } catch (error) {
-            alert('Сталася помилка під час аналізу: ' + error.message);
+            alert('Помилка розпізнавання: ' + error.message + '\nСпробуйте уточнити опис текстом.');
         } finally {
             setLoading(false);
         }
+    }
+
+    function addFoodToLog(item) {
+        foodLog.push(item);
+        saveFoodLog();
+        updateUI();
+    }
+
+    function deleteLogItem(id) {
+        foodLog = foodLog.filter(item => item.id !== id);
+        saveFoodLog();
+        updateUI();
+    }
+
+    function clearTodayLog() {
+        if (confirm("Очистити весь журнал за сьогодні?")) {
+            foodLog = [];
+            saveFoodLog();
+            updateUI();
+        }
+    }
+
+    function saveFoodLog() {
+        localStorage.setItem('food_log_today', JSON.stringify(foodLog));
+    }
+
+    function loadFoodLog() {
+        const saved = localStorage.getItem('food_log_today');
+        if (saved) {
+            try { foodLog = JSON.parse(saved); } catch(e) { foodLog = []; }
+        }
+    }
+
+    function updateUI() {
+        const goalCal = Number(document.getElementById('goalCalories').value) || 2000;
+        const goalP = Number(document.getElementById('goalProtein').value) || 150;
+        const goalF = Number(document.getElementById('goalFat').value) || 70;
+        const goalC = Number(document.getElementById('goalCarbs').value) || 200;
+
+        let totalCal = 0, totalP = 0, totalF = 0, totalC = 0;
+
+        const logContainer = document.getElementById('foodLogList');
+        logContainer.innerHTML = '';
+
+        if (foodLog.length === 0) {
+            logContainer.innerHTML = '<p style="text-align: center; color: var(--text-muted); font-size: 0.9rem;">Записів поки немає</p>';
+        } else {
+            foodLog.slice().reverse().forEach(item => {
+                totalCal += item.calories;
+                totalP += item.protein;
+                totalF += item.fat;
+                totalC += item.carbs;
+
+                const div = document.createElement('div');
+                div.className = 'log-item';
+                div.innerHTML = `
+                    <div>
+                        <strong>${item.title}</strong> <small style="color:var(--text-muted)">(${item.time})</small>
+                        <div class="log-details">
+                            🔥 ${item.calories} ккал | Б: ${item.protein}g · Ж: ${item.fat}g · В: ${item.carbs}g
+                            ${item.advice ? `<br><i>💡 ${item.advice}</i>` : ''}
+                        </div>
+                    </div>
+                    <button class="btn btn-danger" onclick="deleteLogItem(${item.id})">✕</button>
+                `;
+                logContainer.appendChild(div);
+            });
+        }
+
+        // Оновлюємо прогрес-бари та цифри
+        document.getElementById('calText').innerText = `${totalCal} / ${goalCal} ккал`;
+        const calPercent = Math.min((totalCal / goalCal) * 100, 100);
+        const calBar = document.getElementById('calBar');
+        calBar.style.width = calPercent + '%';
+        calBar.className = totalCal > goalCal ? 'progress-bar-fill success' : 'progress-bar-fill';
+
+        document.getElementById('pText').innerText = `${totalP}/${goalP}г`;
+        document.getElementById('fText').innerText = `${totalF}/${goalF}г`;
+        document.getElementById('cText').innerText = `${totalC}/${goalC}г`;
     }
 
     function setLoading(isLoading) {
@@ -337,18 +355,7 @@ ${description ? "Додатковий опис від користувача: " 
 
         btn.disabled = isLoading;
         spinner.style.display = isLoading ? 'block' : 'none';
-        btnText.innerText = isLoading ? 'Аналізуємо...' : '✨ Аналізувати ШІ';
-    }
-
-    function showResult(text) {
-        const resultCard = document.getElementById('resultCard');
-        const resultContent = document.getElementById('resultContent');
-        
-        resultContent.innerText = text;
-        resultCard.style.display = 'block';
-        
-        // Плавна прокрутка до результату
-        resultCard.scrollIntoView({ behavior: 'smooth' });
+        btnText.innerText = isLoading ? 'Аналізуємо...' : '✨ Проаналізувати та Додати';
     }
 </script>
 
