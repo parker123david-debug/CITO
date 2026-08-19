@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ШІ Трекер Харчування & Журнал</title>
+    <title>ШІ Трекер Харчування & Голодування</title>
     <style>
         :root {
             --primary: #2563eb;
@@ -14,103 +14,169 @@
             --text-muted: #64748b;
             --border: #e2e8f0;
             --success: #22c55e;
+            --warning: #f59e0b;
         }
 
         * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
         body { background-color: var(--bg); color: var(--text); padding: 12px; display: flex; justify-content: center; }
-        .container { width: 100%; max-width: 500px; display: flex; flex-direction: column; gap: 14px; }
+        .container { width: 100%; max-width: 500px; display: flex; flex-direction: column; gap: 14px; padding-bottom: 30px; }
         
         .card { background-color: var(--card-bg); border-radius: 12px; padding: 16px; border: 1px solid var(--border); box-shadow: 0 2px 4px rgba(0,0,0,0.05); }
         h1 { font-size: 1.3rem; text-align: center; margin-bottom: 8px; }
-        h2 { font-size: 1.05rem; margin-bottom: 12px; color: var(--text); display: flex; justify-content: space-between; align-items: center; }
+        h2 { font-size: 1.05rem; margin-bottom: 12px; color: var(--text); display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); padding-bottom: 8px;}
 
-        label { display: block; font-size: 0.8rem; font-weight: 600; color: var(--text-muted); margin-bottom: 4px; }
-        input, textarea { width: 100%; padding: 10px; border: 1px solid var(--border); border-radius: 8px; font-size: 0.95rem; margin-bottom: 10px; outline: none; }
-        input:focus, textarea:focus { border-color: var(--primary); }
+        label { display: block; font-size: 0.8rem; font-weight: 600; color: var(--text-muted); margin-bottom: 4px; margin-top: 8px;}
+        input, textarea, select { width: 100%; padding: 10px; border: 1px solid var(--border); border-radius: 8px; font-size: 0.95rem; margin-bottom: 4px; outline: none; background: #fff;}
+        input:focus, textarea:focus, select:focus { border-color: var(--primary); }
 
-        .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+        .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 8px; }
         .grid-4 div { text-align: center; }
-        .grid-4 input { text-align: center; padding: 6px; margin-bottom: 0; }
+        .grid-4 input { text-align: center; padding: 6px; }
 
-        .btn { width: 100%; background-color: var(--primary); color: white; border: none; padding: 12px; font-size: 0.95rem; font-weight: 600; border-radius: 8px; cursor: pointer; transition: 0.2s; display: flex; justify-content: center; align-items: center; gap: 8px; }
+        .btn { width: 100%; background-color: var(--primary); color: white; border: none; padding: 12px; font-size: 0.95rem; font-weight: 600; border-radius: 8px; cursor: pointer; transition: 0.2s; display: flex; justify-content: center; align-items: center; gap: 8px; margin-top: 10px;}
         .btn:hover { background-color: var(--primary-hover); }
-        .btn-secondary { background-color: #475569; margin-bottom: 10px; }
-        .btn-danger { background-color: #ef4444; padding: 4px 8px; font-size: 0.75rem; width: auto; }
+        .btn-secondary { background-color: #475569; }
+        .btn-success { background-color: var(--success); }
+        .btn-warning { background-color: var(--warning); color: #000; }
+        .btn-danger { background-color: #ef4444; padding: 4px 8px; font-size: 0.75rem; width: auto; margin-top: 0;}
         .btn:disabled { background-color: #94a3b8; }
 
         /* Прогрес бар */
-        .progress-container { margin-bottom: 10px; }
+        .progress-container { margin-bottom: 10px; margin-top: 10px;}
         .progress-title { display: flex; justify-content: space-between; font-size: 0.85rem; font-weight: 600; margin-bottom: 4px; }
         .progress-bar-bg { background-color: #e2e8f0; height: 10px; border-radius: 5px; overflow: hidden; }
         .progress-bar-fill { background-color: var(--primary); height: 100%; width: 0%; transition: width 0.3s ease; }
         .progress-bar-fill.success { background-color: var(--success); }
+        .progress-bar-fill.danger { background-color: #ef4444; }
 
         /* Прев'ю фото */
-        #imagePreviewContainer { text-align: center; margin-bottom: 10px; display: none; }
+        #imagePreviewContainer { text-align: center; margin-top: 10px; display: none; }
         #imagePreview { max-width: 100%; max-height: 200px; border-radius: 8px; border: 1px solid var(--border); }
 
         /* Журнал */
         .log-item { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--border); }
         .log-item:last-child { border-bottom: none; }
-        .log-details { font-size: 0.85rem; color: var(--text-muted); margin-top: 2px; }
+        .log-details { font-size: 0.85rem; color: var(--text-muted); margin-top: 4px; line-height: 1.4; }
 
         .spinner { border: 2px solid #f3f3f3; border-top: 2px solid white; border-radius: 50%; width: 16px; height: 16px; animation: spin 0.8s linear infinite; display: none; }
         @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+        /* Таймер */
+        .timer-display { font-size: 2rem; font-weight: bold; text-align: center; margin: 10px 0; font-variant-numeric: tabular-nums; }
+        .timer-status { text-align: center; font-size: 0.9rem; font-weight: 600; text-transform: uppercase; letter-spacing: 1px; }
     </style>
 </head>
 <body>
 
 <div class="container">
-    <h1>🥗 ШІ Трекер Харчування</h1>
+    <h1>🥗 ШІ Трекер & Голодування</h1>
 
-    <!-- 1. Налаштування API та Цілей -->
+    <!-- 1. Налаштування API -->
     <div class="card">
-        <h2>⚙️ Мої Дані та Цілі</h2>
-        <label for="apiKey">Gemini API Key:</label>
-        <input type="password" id="apiKey" placeholder="AIzaSy..." onchange="saveSettings()">
-
-        <label>Денні цілі (Ккал / Б / Ж / В):</label>
-        <div class="grid-4">
-            <div><label>Ккал</label><input type="number" id="goalCalories" value="2000" onchange="saveSettings()"></div>
-            <div><label>Б (г)</label><input type="number" id="goalProtein" value="150" onchange="saveSettings()"></div>
-            <div><label>Ж (г)</label><input type="number" id="goalFat" value="70" onchange="saveSettings()"></div>
-            <div><label>В (г)</label><input type="number" id="goalCarbs" value="200" onchange="saveSettings()"></div>
-        </div>
+        <h2>⚙️ Налаштування ШІ</h2>
+        <input type="password" id="apiKey" placeholder="Вставте API ключ AIzaSy..." onchange="saveSettings()">
+        <label>Модель ШІ (Змініть, якщо виникає помилка):</label>
+        <select id="aiModel" onchange="saveSettings()">
+            <option value="gemini-1.5-pro">Gemini 1.5 Pro (Рекомендовано, Точна)</option>
+            <option value="gemini-1.5-flash-latest">Gemini 1.5 Flash (Швидка)</option>
+        </select>
     </div>
 
-    <!-- 2. Прогрес за день -->
+    <!-- 2. Антропометрія та авторозрахунок -->
+    <div class="card">
+        <h2>🧮 Розрахунок КБЖВ</h2>
+        <div class="grid-2">
+            <div><label>Стать</label><select id="calcGender"><option value="male" selected>Чоловік</option><option value="female">Жінка</option></select></div>
+            <div><label>Вік</label><input type="number" id="calcAge" value="32"></div>
+            <div><label>Вага (кг)</label><input type="number" id="calcWeight" value="80"></div>
+            <div><label>Зріст (см)</label><input type="number" id="calcHeight" value="180"></div>
+        </div>
+        <label>Активність</label>
+        <select id="calcActivity">
+            <option value="1.2">Мінімум (сидяча робота)</option>
+            <option value="1.375">Слабка (тренування 1-3 рази/тиж)</option>
+            <option value="1.55">Середня (тренування 3-5 разів/тиж)</option>
+            <option value="1.725" selected>Висока (інтенсивний спорт 6-7 разів/тиж)</option>
+        </select>
+        <label>Ціль</label>
+        <select id="calcGoal">
+            <option value="cut">Схуднення (Сушка) -20%</option>
+            <option value="maintain" selected>Підтримка ваги</option>
+            <option value="bulk">Набір маси +15%</option>
+        </select>
+        <button class="btn btn-secondary" onclick="calculateMacros()">Автоматично розрахувати цілі</button>
+        
+        <!-- Ручні або розраховані цілі -->
+        <label style="margin-top: 15px; border-top: 1px dashed var(--border); padding-top: 10px;">Ваші цілі на день:</label>
+        <div class="grid-4">
+            <div><label>Ккал</label><input type="number" id="goalCalories" value="2500" onchange="saveSettings()"></div>
+            <div><label>Білки</label><input type="number" id="goalProtein" value="160" onchange="saveSettings()"></div>
+            <div><label>Жири</label><input type="number" id="goalFat" value="80" onchange="saveSettings()"></div>
+            <div><label>Вуглеводи</label><input type="number" id="goalCarbs" value="280" onchange="saveSettings()"></div>
+        </div>
+        <div><label>Клітковина (г)</label><input type="number" id="goalFiber" value="30" onchange="saveSettings()"></div>
+    </div>
+
+    <!-- 3. Інтервальне голодування -->
+    <div class="card">
+        <h2>⏳ Інтервальне голодування</h2>
+        <div class="grid-2">
+            <div>
+                <label>Схема голодування</label>
+                <select id="fastingProtocol" onchange="saveSettings()">
+                    <option value="16">16/8 (Класика)</option>
+                    <option value="14">14/10 (Легке)</option>
+                    <option value="18">18/6 (Інтенсивне)</option>
+                    <option value="20">20/4 (Воїн)</option>
+                </select>
+            </div>
+            <div>
+                <label>Поточний статус</label>
+                <div id="fastingStatusText" class="timer-status" style="color: var(--warning); padding-top: 10px;">Харчування</div>
+            </div>
+        </div>
+        
+        <div id="timerDisplay" class="timer-display">00:00:00</div>
+        
+        <button id="fastingBtn" class="btn btn-warning" onclick="toggleFasting()">Почати голодування</button>
+    </div>
+
+    <!-- 4. Прогрес за день -->
     <div class="card">
         <h2>📊 Прогрес за сьогодні</h2>
         
         <div class="progress-container">
-            <div class="progress-title"><span>🔥 Калорії</span><span id="calText">0 / 2000 ккал</span></div>
+            <div class="progress-title"><span>🔥 Калорії</span><span id="calText">0 / 0 ккал</span></div>
             <div class="progress-bar-bg"><div id="calBar" class="progress-bar-fill"></div></div>
         </div>
 
         <div class="grid-4" style="margin-top: 10px;">
-            <div><strong id="pText">0/150г</strong><br><small>Білки</small></div>
-            <div><strong id="fText">0/70г</strong><br><small>Жири</small></div>
-            <div><strong id="cText">0/200г</strong><br><small>Вуглеводи</small></div>
-            <div><button onclick="clearTodayLog()" class="btn btn-danger" style="margin: auto;">Скинути</button></div>
+            <div><strong id="pText">0/0г</strong><br><small>Білки</small></div>
+            <div><strong id="fText">0/0г</strong><br><small>Жири</small></div>
+            <div><strong id="cText">0/0г</strong><br><small>Вугл.</small></div>
+            <div><strong id="fibText">0/0г</strong><br><small>Клітк.</small></div>
+        </div>
+        <div style="text-align: right; margin-top: 10px;">
+            <button onclick="clearTodayLog()" class="btn btn-danger">Очистити день</button>
         </div>
     </div>
 
-    <!-- 3. Додавання їжі -->
+    <!-- 5. Додавання їжі -->
     <div class="card">
-        <h2>📸 Додати страву</h2>
+        <h2>📸 Аналіз Страви</h2>
         
-        <!-- Кнопка вибору файлу (Галерея або Камера) -->
         <input type="file" id="imageInput" accept="image/*" style="display: none;" onchange="handleImageUpload(event)">
         <button type="button" class="btn btn-secondary" onclick="document.getElementById('imageInput').click()">
-            🖼️ Обрати з галереї / Зняти фото
+            🖼️ Завантажити фото з галереї / камери
         </button>
 
         <div id="imagePreviewContainer">
             <img id="imagePreview" src="" alt="Прев'ю">
         </div>
 
-        <label for="foodDescription">Опис або уточнення (опціонально):</label>
-        <textarea id="foodDescription" rows="2" placeholder="Наприклад: Варений рис 200г і куряче філе"></textarea>
+        <label for="foodDescription">Опис або уточнення ваги (опціонально):</label>
+        <textarea id="foodDescription" rows="2" placeholder="Наприклад: Вівсянка 100г сухої, 2 яйця"></textarea>
 
         <button type="button" id="analyzeBtn" class="btn" onclick="analyzeFood()">
             <div id="btnSpinner" class="spinner"></div>
@@ -118,43 +184,162 @@
         </button>
     </div>
 
-    <!-- 4. Журнал їжі -->
+    <!-- 6. Журнал їжі -->
     <div class="card">
         <h2>📖 Журнал харчування</h2>
-        <div id="foodLogList">
-            <p style="text-align: center; color: var(--text-muted); font-size: 0.9rem;">Записів поки немає</p>
-        </div>
+        <div id="foodLogList"></div>
     </div>
 </div>
 
 <script>
     let currentBase64Image = null;
     let foodLog = [];
+    let fastingState = 'eating'; // 'eating' or 'fasting'
+    let fastingStartTime = 0;
+    let timerInterval;
 
     window.onload = function() {
         loadSettings();
         loadFoodLog();
+        loadFastingState();
         updateUI();
+        startTimerLoop();
     };
 
+    // --- НАЛАШТУВАННЯ ТА КАЛЬКУЛЯТОР ---
     function saveSettings() {
         localStorage.setItem('gemini_api_key', document.getElementById('apiKey').value.trim());
+        localStorage.setItem('gemini_model', document.getElementById('aiModel').value);
         localStorage.setItem('goal_cal', document.getElementById('goalCalories').value);
         localStorage.setItem('goal_p', document.getElementById('goalProtein').value);
         localStorage.setItem('goal_f', document.getElementById('goalFat').value);
         localStorage.setItem('goal_c', document.getElementById('goalCarbs').value);
+        localStorage.setItem('goal_fib', document.getElementById('goalFiber').value);
+        localStorage.setItem('fasting_protocol', document.getElementById('fastingProtocol').value);
         updateUI();
     }
 
     function loadSettings() {
         if (localStorage.getItem('gemini_api_key')) document.getElementById('apiKey').value = localStorage.getItem('gemini_api_key');
+        if (localStorage.getItem('gemini_model')) document.getElementById('aiModel').value = localStorage.getItem('gemini_model');
         if (localStorage.getItem('goal_cal')) document.getElementById('goalCalories').value = localStorage.getItem('goal_cal');
         if (localStorage.getItem('goal_p')) document.getElementById('goalProtein').value = localStorage.getItem('goal_p');
         if (localStorage.getItem('goal_f')) document.getElementById('goalFat').value = localStorage.getItem('goal_f');
         if (localStorage.getItem('goal_c')) document.getElementById('goalCarbs').value = localStorage.getItem('goal_c');
+        if (localStorage.getItem('goal_fib')) document.getElementById('goalFiber').value = localStorage.getItem('goal_fib');
+        if (localStorage.getItem('fasting_protocol')) document.getElementById('fastingProtocol').value = localStorage.getItem('fasting_protocol');
     }
 
-    // Надійна обробка фото з галереї та камери
+    function calculateMacros() {
+        const gender = document.getElementById('calcGender').value;
+        const age = Number(document.getElementById('calcAge').value);
+        const weight = Number(document.getElementById('calcWeight').value);
+        const height = Number(document.getElementById('calcHeight').value);
+        const activity = Number(document.getElementById('calcActivity').value);
+        const goal = document.getElementById('calcGoal').value;
+
+        if (!age || !weight || !height) return alert("Заповніть всі антропометричні дані!");
+
+        // Формула Міффліна-Сан Жеора
+        let bmr = (10 * weight) + (6.25 * height) - (5 * age);
+        bmr = gender === 'male' ? bmr + 5 : bmr - 161;
+
+        let tdee = bmr * activity;
+        
+        let targetCals = tdee;
+        if (goal === 'cut') targetCals -= (tdee * 0.20); // Дефіцит 20%
+        if (goal === 'bulk') targetCals += (tdee * 0.15); // Профіцит 15%
+
+        targetCals = Math.round(targetCals);
+
+        // БЖВ Логіка
+        let protein = Math.round(weight * (goal === 'cut' ? 2.2 : 2.0)); 
+        let fat = Math.round(weight * 1.0);
+        let carbs = Math.round((targetCals - (protein * 4) - (fat * 9)) / 4);
+        let fiber = Math.round((targetCals / 1000) * 14); // 14г на кожні 1000 ккал
+
+        document.getElementById('goalCalories').value = targetCals;
+        document.getElementById('goalProtein').value = protein;
+        document.getElementById('goalFat').value = fat;
+        document.getElementById('goalCarbs').value = carbs;
+        document.getElementById('goalFiber').value = fiber > 25 ? fiber : 25; // Мінімум 25г
+
+        saveSettings();
+        alert("Цілі успішно розраховано та оновлено!");
+    }
+
+    // --- ІНТЕРВАЛЬНЕ ГОЛОДУВАННЯ ---
+    function loadFastingState() {
+        fastingState = localStorage.getItem('fasting_state') || 'eating';
+        fastingStartTime = Number(localStorage.getItem('fasting_start_time')) || 0;
+        updateFastingUI();
+    }
+
+    function toggleFasting() {
+        if (fastingState === 'eating') {
+            if(confirm("Почати вікно голодування?")) {
+                fastingState = 'fasting';
+                fastingStartTime = Date.now();
+            }
+        } else {
+            if(confirm("Завершити голодування та відкрити вікно харчування?")) {
+                fastingState = 'eating';
+                fastingStartTime = Date.now();
+            }
+        }
+        localStorage.setItem('fasting_state', fastingState);
+        localStorage.setItem('fasting_start_time', fastingStartTime);
+        updateFastingUI();
+    }
+
+    function updateFastingUI() {
+        const btn = document.getElementById('fastingBtn');
+        const statusText = document.getElementById('fastingStatusText');
+        
+        if (fastingState === 'fasting') {
+            btn.innerText = "🍽 Відкрити вікно харчування";
+            btn.className = "btn btn-success";
+            statusText.innerText = "Голодування";
+            statusText.style.color = "var(--primary)";
+        } else {
+            btn.innerText = "⏳ Почати голодування";
+            btn.className = "btn btn-warning";
+            statusText.innerText = "Харчування";
+            statusText.style.color = "var(--warning)";
+        }
+    }
+
+    function startTimerLoop() {
+        clearInterval(timerInterval);
+        timerInterval = setInterval(() => {
+            if (!fastingStartTime) return;
+            
+            const now = Date.now();
+            const protocolHours = Number(document.getElementById('fastingProtocol').value);
+            const eatingHours = 24 - protocolHours;
+            
+            let durationHours = fastingState === 'fasting' ? protocolHours : eatingHours;
+            let endTime = fastingStartTime + (durationHours * 3600 * 1000);
+            let diff = endTime - now;
+
+            const display = document.getElementById('timerDisplay');
+            
+            if (diff <= 0) {
+                display.innerText = "00:00:00 (Час вийшов!)";
+                display.style.color = "var(--success)";
+                return;
+            }
+
+            display.style.color = "var(--text)";
+            let h = Math.floor(diff / (1000 * 60 * 60));
+            let m = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+            let s = Math.floor((diff % (1000 * 60)) / 1000);
+
+            display.innerText = `${h.toString().padStart(2, '0')}:${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
+        }, 1000);
+    }
+
+    // --- ОБРОБКА ФОТО ТА ШІ ---
     function handleImageUpload(event) {
         const file = event.target.files[0];
         if (!file) return;
@@ -164,7 +349,7 @@
 
         img.onload = function() {
             const canvas = document.createElement('canvas');
-            const MAX_SIZE = 800; // Оптимальний розмір для швидкої передачі в ШІ
+            const MAX_SIZE = 800;
             let width = img.width;
             let height = img.height;
 
@@ -186,51 +371,38 @@
             currentBase64Image = resizedDataUrl.split(',')[1];
             URL.revokeObjectURL(objectUrl);
         };
-
-        img.onerror = function() {
-            alert("Помилка при зчитуванні зображення. Спробуйте інше фото.");
-        };
-
         img.src = objectUrl;
     }
 
     async function analyzeFood() {
         const apiKey = document.getElementById('apiKey').value.trim();
+        const modelName = document.getElementById('aiModel').value;
         const description = document.getElementById('foodDescription').value.trim();
 
-        if (!apiKey) {
-            alert('Будь ласка, вкажіть ваш Gemini API Key у налаштуваннях.');
-            return;
-        }
-
-        if (!currentBase64Image && !description) {
-            alert('Додайте фото або напишіть опис страви.');
-            return;
-        }
+        if (!apiKey) return alert('Вкажіть Gemini API Key у налаштуваннях!');
+        if (!currentBase64Image && !description) return alert('Додайте фото або опис.');
 
         setLoading(true);
 
-        // Жорстка вимога до Gemini повернути структурований JSON
-        const promptText = `Проаналізуй страву на фото/описі: "${description}".
-Обов'язково поверни відповідь СТРОГО у форматі JSON без додаткового тексту чи маркдаун-тегів (\`\`\`json):
+        const promptText = `Проаналізуй страву на фото або за описом: "${description}".
+Поверни відповідь СТРОГО у форматі JSON (тільки JSON, без тексту навколо):
 {
-  "title": "Коротка назва страви",
+  "title": "Назва страви",
   "calories": 350,
   "protein": 25,
   "fat": 10,
   "carbs": 40,
-  "advice": "Короткий коментар або порада"
+  "fiber": 5,
+  "advice": "Короткий коментар"
 }`;
 
         const parts = [{ text: promptText }];
         if (currentBase64Image) {
-            parts.push({
-                inlineData: { mimeType: "image/jpeg", data: currentBase64Image }
-            });
+            parts.push({ inlineData: { mimeType: "image/jpeg", data: currentBase64Image } });
         }
 
         try {
-            const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${apiKey}`, {
+            const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${apiKey}`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ contents: [{ parts: parts }] })
@@ -239,65 +411,46 @@
             const data = await response.json();
             if (data.error) throw new Error(data.error.message);
 
-            let rawText = data.candidates[0].content.parts[0].text.trim();
-            // Очищення відповіді від можливих markdown-символів ```json ... ```
-            rawText = rawText.replace(/^```json\s*/, '').replace(/^```\s*/, '').replace(/\s*```$/, '');
+            let rawText = data.candidates[0].content.parts[0].text;
+            
+            // Надійний пошук JSON у відповіді
+            const jsonMatch = rawText.match(/\{[\s\S]*\}/);
+            if (!jsonMatch) throw new Error("ШІ не повернув структуру JSON");
+            
+            const parsedFood = JSON.parse(jsonMatch[0]);
 
-            const parsedFood = JSON.parse(rawText);
-
-            // Додаємо в журнал
             addFoodToLog({
                 id: Date.now(),
-                title: parsedFood.title || "Страва",
+                title: parsedFood.title || "Невідома страва",
                 calories: Number(parsedFood.calories) || 0,
                 protein: Number(parsedFood.protein) || 0,
                 fat: Number(parsedFood.fat) || 0,
                 carbs: Number(parsedFood.carbs) || 0,
+                fiber: Number(parsedFood.fiber) || 0,
                 advice: parsedFood.advice || "",
                 time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
             });
 
-            // Очищення форми
             document.getElementById('foodDescription').value = '';
             document.getElementById('imagePreviewContainer').style.display = 'none';
             currentBase64Image = null;
 
         } catch (error) {
-            alert('Помилка розпізнавання: ' + error.message + '\nСпробуйте уточнити опис текстом.');
+            alert('Помилка API або розпізнавання: ' + error.message + '\nСпробуйте обрати іншу модель ШІ (Flash/Pro) в налаштуваннях.');
         } finally {
             setLoading(false);
         }
     }
 
-    function addFoodToLog(item) {
-        foodLog.push(item);
-        saveFoodLog();
-        updateUI();
-    }
-
-    function deleteLogItem(id) {
-        foodLog = foodLog.filter(item => item.id !== id);
-        saveFoodLog();
-        updateUI();
-    }
-
-    function clearTodayLog() {
-        if (confirm("Очистити весь журнал за сьогодні?")) {
-            foodLog = [];
-            saveFoodLog();
-            updateUI();
-        }
-    }
-
-    function saveFoodLog() {
-        localStorage.setItem('food_log_today', JSON.stringify(foodLog));
-    }
-
+    // --- ЖУРНАЛ ТА ПРОГРЕС ---
+    function addFoodToLog(item) { foodLog.push(item); saveFoodLog(); updateUI(); }
+    function deleteLogItem(id) { foodLog = foodLog.filter(item => item.id !== id); saveFoodLog(); updateUI(); }
+    function clearTodayLog() { if (confirm("Очистити весь журнал?")) { foodLog = []; saveFoodLog(); updateUI(); } }
+    
+    function saveFoodLog() { localStorage.setItem('food_log_today', JSON.stringify(foodLog)); }
     function loadFoodLog() {
         const saved = localStorage.getItem('food_log_today');
-        if (saved) {
-            try { foodLog = JSON.parse(saved); } catch(e) { foodLog = []; }
-        }
+        if (saved) { try { foodLog = JSON.parse(saved); } catch(e) { foodLog = []; } }
     }
 
     function updateUI() {
@@ -305,28 +458,25 @@
         const goalP = Number(document.getElementById('goalProtein').value) || 150;
         const goalF = Number(document.getElementById('goalFat').value) || 70;
         const goalC = Number(document.getElementById('goalCarbs').value) || 200;
+        const goalFib = Number(document.getElementById('goalFiber').value) || 30;
 
-        let totalCal = 0, totalP = 0, totalF = 0, totalC = 0;
-
+        let tCal = 0, tP = 0, tF = 0, tC = 0, tFib = 0;
         const logContainer = document.getElementById('foodLogList');
         logContainer.innerHTML = '';
 
         if (foodLog.length === 0) {
-            logContainer.innerHTML = '<p style="text-align: center; color: var(--text-muted); font-size: 0.9rem;">Записів поки немає</p>';
+            logContainer.innerHTML = '<p style="text-align: center; color: var(--text-muted);">Записів поки немає</p>';
         } else {
             foodLog.slice().reverse().forEach(item => {
-                totalCal += item.calories;
-                totalP += item.protein;
-                totalF += item.fat;
-                totalC += item.carbs;
+                tCal += item.calories; tP += item.protein; tF += item.fat; tC += item.carbs; tFib += item.fiber || 0;
 
                 const div = document.createElement('div');
                 div.className = 'log-item';
                 div.innerHTML = `
-                    <div>
+                    <div style="flex:1;">
                         <strong>${item.title}</strong> <small style="color:var(--text-muted)">(${item.time})</small>
                         <div class="log-details">
-                            🔥 ${item.calories} ккал | Б: ${item.protein}g · Ж: ${item.fat}g · В: ${item.carbs}g
+                            🔥 ${item.calories} ккал | Б: ${item.protein}g · Ж: ${item.fat}g · В: ${item.carbs}g · Клітковина: ${item.fiber || 0}g
                             ${item.advice ? `<br><i>💡 ${item.advice}</i>` : ''}
                         </div>
                     </div>
@@ -336,26 +486,23 @@
             });
         }
 
-        // Оновлюємо прогрес-бари та цифри
-        document.getElementById('calText').innerText = `${totalCal} / ${goalCal} ккал`;
-        const calPercent = Math.min((totalCal / goalCal) * 100, 100);
+        // Оновлення прогрес-барів
+        document.getElementById('calText').innerText = `${tCal} / ${goalCal} ккал`;
+        const calPercent = Math.min((tCal / goalCal) * 100, 100);
         const calBar = document.getElementById('calBar');
         calBar.style.width = calPercent + '%';
-        calBar.className = totalCal > goalCal ? 'progress-bar-fill success' : 'progress-bar-fill';
+        calBar.className = tCal > goalCal ? 'progress-bar-fill danger' : 'progress-bar-fill';
 
-        document.getElementById('pText').innerText = `${totalP}/${goalP}г`;
-        document.getElementById('fText').innerText = `${totalF}/${goalF}г`;
-        document.getElementById('cText').innerText = `${totalC}/${goalC}г`;
+        document.getElementById('pText').innerText = `${tP}/${goalP}г`;
+        document.getElementById('fText').innerText = `${tF}/${goalF}г`;
+        document.getElementById('cText').innerText = `${tC}/${goalC}г`;
+        document.getElementById('fibText').innerText = `${tFib}/${goalFib}г`;
     }
 
     function setLoading(isLoading) {
-        const btn = document.getElementById('analyzeBtn');
-        const spinner = document.getElementById('btnSpinner');
-        const btnText = document.getElementById('btnText');
-
-        btn.disabled = isLoading;
-        spinner.style.display = isLoading ? 'block' : 'none';
-        btnText.innerText = isLoading ? 'Аналізуємо...' : '✨ Проаналізувати та Додати';
+        document.getElementById('analyzeBtn').disabled = isLoading;
+        document.getElementById('btnSpinner').style.display = isLoading ? 'block' : 'none';
+        document.getElementById('btnText').innerText = isLoading ? 'Аналізуємо...' : '✨ Проаналізувати та Додати';
     }
 </script>
 
