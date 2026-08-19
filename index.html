@@ -248,7 +248,7 @@
             </div>
           </label>
         </div>
-        <label class="field full"><span>Рівень активності</span>
+        <label class="field full" style="margin-bottom:14px;"><span>Рівень активності</span>
           <select id="inActivity">
             <option value="1.2">Малорухливий спосіб життя</option>
             <option value="1.375">Легка активність (1–3 р/тиждень)</option>
@@ -256,6 +256,12 @@
             <option value="1.725">Висока активність (6–7 р/тиждень)</option>
             <option value="1.9">Дуже висока (спорт + фізична робота)</option>
           </select>
+        </label>
+
+        <!-- Поле для API ключа ШІ -->
+        <label class="field full">
+          <span>Gemini API Key (для розпізнавання фото)</span>
+          <input type="password" id="inApiKey" placeholder="AIzaSy..." autocomplete="off">
         </label>
       </section>
 
@@ -336,7 +342,7 @@
         <label class="field full note-field"><span>Уточнення (опційно): інгредієнти, грамовка, спосіб приготування</span>
           <textarea id="inNote" rows="3" placeholder="Напр.: куряче філе 150 г, рис 100 г, овочі на пару"></textarea>
         </label>
-        <button class="btn-primary analyze-btn" id="analyzeBtn">Аналізувати</button>
+        <button class="btn-primary analyze-btn" id="analyzeBtn">Аналізувати ШІ</button>
         <div class="error-msg" id="analyzeError" hidden></div>
 
         <div class="result-card" id="resultCard" hidden>
@@ -400,7 +406,7 @@
 
   /* ---------- state ---------- */
   var state = {
-    profile: { weight:null, height:null, age:null, gender:'male', activity:'1.55' },
+    profile: { weight:null, height:null, age:null, gender:'male', activity:'1.55', apiKey:'' },
     settings: { cut:true, bulk:false, maintenance:false, ifEnabled:false, ifGoal:16 },
     theme: 'light',
     dateKey: todayKey(),
@@ -422,22 +428,23 @@
     });
   }
 
-  /* ---------- storage helpers ---------- */
-  async function safeGet(key, fallback){
+  /* ---------- LocalStorage Helpers ---------- */
+  function safeGet(key, fallback){
     try{
-      var r = await window.storage.get(key, false);
-      return r ? JSON.parse(r.value) : fallback;
+      var item = localStorage.getItem(key);
+      return item ? JSON.parse(item) : fallback;
     }catch(e){ return fallback; }
   }
-  async function safeSet(key, value){
-    try{ await window.storage.set(key, JSON.stringify(value), false); }
+  function safeSet(key, value){
+    try{ localStorage.setItem(key, JSON.stringify(value)); }
     catch(e){ console.error('storage set failed', key, e); }
   }
-  function saveProfile(){ safeSet('profile', state.profile); }
-  function saveSettings(){ safeSet('settings', state.settings); }
-  function saveTheme(){ safeSet('theme', state.theme); }
-  function saveLog(){ safeSet('log:'+state.dateKey, state.log); }
-  function saveLastMealTs(){ safeSet('lastMealTs', state.lastMealTs); }
+
+  function saveProfile(){ safeSet('syto_profile', state.profile); }
+  function saveSettings(){ safeSet('syto_settings', state.settings); }
+  function saveTheme(){ safeSet('syto_theme', state.theme); }
+  function saveLog(){ safeSet('syto_log:'+state.dateKey, state.log); }
+  function saveLastMealTs(){ safeSet('syto_lastMealTs', state.lastMealTs); }
 
   /* ---------- targets & totals ---------- */
   function computeTargets(){
@@ -550,7 +557,6 @@
     if(elapsedH >= goal){
       statusEl.textContent = 'Ціль голодування ' + goal + ' год досягнута ✓';
       statusEl.classList.add('done');
-      ring.classList.remove('over');
     } else {
       var remH = goal - elapsedH;
       var rh = Math.floor(remH), rm = Math.floor((remH - rh) * 60);
@@ -597,14 +603,15 @@
     document.getElementById('inHeight').value = state.profile.height || '';
     document.getElementById('inAge').value = state.profile.age || '';
     document.getElementById('inActivity').value = state.profile.activity;
+    document.getElementById('inApiKey').value = state.profile.apiKey || '';
     document.querySelectorAll('#genderSeg .seg-btn').forEach(function(b){
       b.classList.toggle('active', b.dataset.value === state.profile.gender);
     });
   }
-  ['inWeight','inHeight','inAge'].forEach(function(id){
+  ['inWeight','inHeight','inAge','inApiKey'].forEach(function(id){
     document.getElementById(id).addEventListener('input', function(e){
-      var key = id === 'inWeight' ? 'weight' : id === 'inHeight' ? 'height' : 'age';
-      state.profile[key] = e.target.value ? parseFloat(e.target.value) : null;
+      var key = id === 'inWeight' ? 'weight' : id === 'inHeight' ? 'height' : id === 'inAge' ? 'age' : 'apiKey';
+      state.profile[key] = (id === 'inApiKey') ? e.target.value.trim() : (e.target.value ? parseFloat(e.target.value) : null);
       saveProfile(); renderSummary();
     });
   });
@@ -725,47 +732,68 @@
     else { empty.hidden = false; preview.hidden = true; remove.hidden = true; }
   }
 
-  /* ---------- AI analysis ---------- */
+  /* ---------- AI ANALYSIS WITH GEMINI API ---------- */
   function setAnalyzing(on){
     var btn = document.getElementById('analyzeBtn');
     btn.disabled = on;
-    btn.innerHTML = on ? '<span class="spinner"></span> Аналізую…' : 'Аналізувати';
+    btn.innerHTML = on ? '<span class="spinner"></span> Аналізую…' : 'Аналізувати ШІ';
   }
   function showAnalyzeError(msg){
     var el = document.getElementById('analyzeError');
     el.textContent = msg; el.hidden = false;
-    setTimeout(function(){ el.hidden = true; }, 4500);
+    setTimeout(function(){ el.hidden = true; }, 5000);
   }
-  async function analyzeFood(pending, note){
-    var systemPrompt = "Ти — нутриціолог-аналізатор їжі. Проаналізуй фото страви (якщо надано) і текстовий опис від користувача, і оціни харчову цінність з'їденої порції.\n" +
-      "Поверни ВИКЛЮЧНО JSON без жодних пояснень і без markdown-обгортки, рівно в такому форматі:\n" +
-      '{"name":"коротка назва страви українською","grams_estimate":число або null,"calories":число,"protein":число,"fat":число,"carbs":число,"fiber":число,"confidence":"low"|"medium"|"high","note":"короткий коментар українською, до 15 слів"}\n' +
-      "Усі числові значення — це числа (не рядки, без одиниць виміру). calories — в ккал, інші — в грамах, це сумарне значення для всієї порції.\n" +
-      "Якщо користувач вказав грамовку чи склад страви текстом — це пріоритетніше за візуальну оцінку.\n" +
-      "Якщо даних недостатньо, зроби розумне припущення на основі типової порції і постав confidence \"low\".";
 
-    var content = [];
-    if(pending){
-      content.push({ type:'image', source:{ type:'base64', media_type: pending.mediaType, data: pending.base64 } });
+  async function analyzeFood(pending, note, apiKey){
+    var promptText = "Ти — професійний нутриціолог. Проаналізуй зображення їжі та/або текстовий опис і визнач склад усієї порції.\n" +
+      "Поверни ВІДПОВІДЬ ВИКЛЮЧНО У ФОРМАТІ JSON без бінарних маркерів чи форматування markdown, за такою схемою:\n" +
+      "{\n" +
+      '  "name": "Коротка назва страви українською",\n' +
+      '  "calories": число_ккал,\n' +
+      '  "protein": число_білків_у_г,\n' +
+      '  "fat": число_жирів_у_г,\n' +
+      '  "carbs": число_вуглеводів_у_г,\n' +
+      '  "fiber": число_клітковини_у_г,\n' +
+      '  "confidence": "high" або "medium" або "low",\n' +
+      '  "note": "короткий коментар українською до 15 слів"\n' +
+      "}\n" +
+      "Якщо користувач у тексті вказав вагу чи склад — май це за пріоритет. Текстове уточнення користувача: " + (note || "Немає");
+
+    var contentsParts = [];
+    if(pending && pending.base64){
+      contentsParts.push({
+        inline_data: {
+          mime_type: pending.mediaType,
+          data: pending.base64
+        }
+      });
     }
-    var userText = note ? ('Опис від користувача: ' + note) : (pending ? 'Текстового опису немає, проаналізуй лише фото.' : '');
-    content.push({ type:'text', text: userText || 'Опиши страву на фото.' });
+    contentsParts.push({ text: promptText });
 
-    var response = await fetch('https://api.anthropic.com/v1/messages', {
+    var endpoint = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=' + apiKey;
+
+    var response = await fetch(endpoint, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        model: 'claude-sonnet-4-6',
-        max_tokens: 1000,
-        system: systemPrompt,
-        messages: [{ role: 'user', content: content }]
+        contents: [{ parts: contentsParts }],
+        generationConfig: {
+          response_mime_type: "application/json"
+        }
       })
     });
-    if(!response.ok) throw new Error('API error ' + response.status);
-    var data = await response.json();
-    var textOut = (data.content || []).map(function(b){ return b.text || ''; }).join('\n');
-    var clean = textOut.replace(/```json/gi, '').replace(/```/g, '').trim();
-    var parsed = JSON.parse(clean);
+
+    if(!response.ok){
+      var errData = await response.json().catch(function(){ return {}; });
+      throw new Error((errData.error && errData.error.message) ? errData.error.message : 'API Error ' + response.status);
+    }
+
+    var resData = await response.json();
+    var rawText = resData.candidates && resData.candidates[0] && resData.candidates[0].content && resData.candidates[0].content.parts[0] ? resData.candidates[0].content.parts[0].text : '';
+    
+    var cleanJson = rawText.replace(/```json/gi, '').replace(/```/g, '').trim();
+    var parsed = JSON.parse(cleanJson);
+
     ['calories','protein','fat','carbs','fiber'].forEach(function(k){
       parsed[k] = Math.max(0, Math.round(Number(parsed[k]) || 0));
     });
@@ -774,19 +802,26 @@
   }
 
   document.getElementById('analyzeBtn').addEventListener('click', async function(){
+    var apiKey = state.profile.apiKey || '';
+    if(!apiKey){
+      showAnalyzeError('Будь ласка, вкажіть Gemini API Key у блоці «Мої дані».');
+      return;
+    }
+
     var note = document.getElementById('inNote').value.trim();
     if(!state.pending && !note){
       showAnalyzeError('Додайте фото їжі або опишіть текстом, що ви з\'їли.');
       return;
     }
+
     setAnalyzing(true);
     document.getElementById('analyzeError').hidden = true;
     try{
-      var result = await analyzeFood(state.pending, note);
+      var result = await analyzeFood(state.pending, note, apiKey);
       showResultCard(result);
     }catch(err){
       console.error(err);
-      showAnalyzeError('Не вдалося проаналізувати. Спробуйте ще раз або додайте більше деталей текстом.');
+      showAnalyzeError('Помилка аналізу: ' + (err.message || 'перевірте ключ API та мережу.'));
     }finally{
       setAnalyzing(false);
     }
@@ -863,20 +898,20 @@
   });
 
   /* ---------- init ---------- */
-  async function init(){
-    state.theme = await safeGet('theme', 'light');
+  function init(){
+    state.theme = safeGet('syto_theme', 'light');
     document.body.setAttribute('data-theme', state.theme);
     updateThemeIcon();
 
-    var profile = await safeGet('profile', null);
+    var profile = safeGet('syto_profile', null);
     if(profile) state.profile = Object.assign({}, state.profile, profile);
 
-    var settings = await safeGet('settings', null);
+    var settings = safeGet('syto_settings', null);
     if(settings) state.settings = Object.assign({}, state.settings, settings);
 
     state.dateKey = todayKey();
-    state.log = await safeGet('log:' + state.dateKey, []);
-    state.lastMealTs = await safeGet('lastMealTs', null);
+    state.log = safeGet('syto_log:' + state.dateKey, []);
+    state.lastMealTs = safeGet('syto_lastMealTs', null);
 
     fillProfileInputs();
     renderModeChips();
@@ -894,10 +929,8 @@
       var nowKey = todayKey();
       if(nowKey !== state.dateKey){
         state.dateKey = nowKey;
-        safeGet('log:' + nowKey, []).then(function(l){
-          state.log = l;
-          renderSummary(); renderHistory();
-        });
+        state.log = safeGet('syto_log:' + nowKey, []);
+        renderSummary(); renderHistory();
       }
       renderIfTimer();
     }, 1000);
